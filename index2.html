@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>Sutom Ultra</title>
 <style>
-body { font-family: Arial; background:#1e3a8a; color:white; text-align:center; }
+body { font-family: Arial; background:#121213; color:white; text-align:center; }
 h1 { color:#ff3b3b; }
 
 #grid { margin-top:20px; }
@@ -12,35 +12,36 @@ h1 { color:#ff3b3b; }
 
 .cell {
   width:55px; height:55px; margin:3px;
-  border:2px solid white;
+  border:2px solid #3a3a3c;
   display:flex; align-items:center; justify-content:center;
   font-size:28px; font-weight:bold;
   text-transform:uppercase;
-  background:#1e3a8a;
+  background:#121213;
   transition: transform 0.6s;
 }
 
-.flip { transform: rotateX(360deg); }
+.flip {
+  transform: rotateX(360deg);
+}
 
 .correct { background:#ff3b3b; border-color:#ff3b3b; }
 .present { background:#ffd700; border-color:#ffd700; color:black; }
-.absent { background:#2c2c2c; border-color:#2c2c2c; }
+.absent { background:#3a3a3c; border-color:#3a3a3c; }
 
 #keyboard { margin-top:20px; }
 .key {
   display:inline-block;
   padding:12px;
   margin:4px;
-  background:#d1d5db;
-  color:black;
+  background:#818384;
   border-radius:6px;
   cursor:pointer;
   min-width:30px;
 }
 
-.key.correct { background:#ff3b3b; color:white; }
-.key.present { background:#ffd700; }
-.key.absent { background:#444; color:white; }
+.key.correct { background:#ff3b3b; }
+.key.present { background:#ffd700; color:black; }
+.key.absent { background:#3a3a3c; }
 </style>
 </head>
 <body>
@@ -104,10 +105,7 @@ for(let i=0;i<maxAttempts;i++){
 let r=document.createElement('div');r.className='row';
 for(let j=0;j<secretWord.length;j++){
 let c=document.createElement('div');c.className='cell';
-if(j===0){
-  c.textContent=secretWord[0];
-  c.classList.add('correct');
-}
+if(j===0&&i===0){c.textContent=secretWord[0];c.classList.add('correct');}
 r.appendChild(c);
 }
 g.appendChild(r);
@@ -132,7 +130,7 @@ k.appendChild(enter);k.appendChild(del);
 }
 
 function press(l){
-if(currentGuess.length>=secretWord.length-1)return;
+if(currentGuess.length>=secretWord.length)return;
 currentGuess+=l;update();save();
 }
 
@@ -143,8 +141,7 @@ currentGuess=currentGuess.slice(0,-1);update();save();
 function update(){
 let row=document.getElementsByClassName('row')[attempts];
 for(let i=0;i<secretWord.length;i++){
-if(i===0) continue;
-row.children[i].textContent=currentGuess[i-1]||"";
+row.children[i].textContent=currentGuess[i]|| (i===0?secretWord[0]:"");
 }
 }
 
@@ -153,7 +150,10 @@ let res=Array(guess.length).fill('absent');
 let wArr=word.split('');
 
 for(let i=0;i<guess.length;i++){
-if(guess[i]===wArr[i]){res[i]='correct';wArr[i]=null;}
+if(guess[i]===wArr[i]){
+res[i]='correct';
+wArr[i]=null;
+}
 }
 
 for(let i=0;i<guess.length;i++){
@@ -161,14 +161,14 @@ if(res[i]==='correct')continue;
 let idx=wArr.indexOf(guess[i]);
 if(idx!==-1){res[i]='present';wArr[idx]=null;}
 }
+
 return res;
 }
 
 function validate(){
-if(currentGuess.length!==secretWord.length-1)return;
-let fullGuess=secretWord[0]+currentGuess;
+if(currentGuess.length!==secretWord.length)return;
 let row=document.getElementsByClassName('row')[attempts];
-let result=evaluate(fullGuess,secretWord);
+let result=evaluate(currentGuess,secretWord);
 
 result.forEach((r,i)=>{
 let cell=row.children[i];
@@ -176,7 +176,7 @@ setTimeout(()=>{
 cell.classList.add('flip');
 setTimeout(()=>{
 cell.classList.add(r);
-updateKey(fullGuess[i],r);
+updateKey(currentGuess[i],r);
 },300);
 },i*400);
 });
@@ -193,36 +193,11 @@ function updateKey(letter,state){
 let key=[...document.getElementsByClassName('key')].find(k=>k.textContent===letter);
 if(!key)return;
 if(state==='correct') key.className='key correct';
-else if(state==='present'&&!key.classList.contains('correct')) key.className='key present';
-else if(state==='absent'&&!key.classList.contains('correct')) key.className='key absent';
+else if(state==='present' && !key.classList.contains('correct')) key.className='key present';
+else if(state==='absent' && !key.classList.contains('correct')) key.className='key absent';
 }
 
-// Chargement intelligent (priorité au lien)
-(function init(){
-  const params = new URLSearchParams(location.search);
-  const encoded = params.get("w");
-
-  if (encoded) {
-    // Mode lien → on ignore toute sauvegarde
-    localStorage.removeItem("sutom_ultra");
-    secretWord = atob(encoded);
-    start();
-  } else {
-    // ⚠️ IMPORTANT : on ne charge la sauvegarde QUE si elle correspond à une partie active
-    const save = localStorage.getItem("sutom_ultra");
-
-    if (save) {
-      const data = JSON.parse(save);
-
-      // Si un mot existait déjà → reprendre la partie
-      if (data.secretWord) {
-        load();
-      }
-      // sinon → on reste sur l'écran de création (pas de blocage)
-    }
-  }
-})();
-}
+if(!load()) loadURL();
 </script>
 
 </body>
